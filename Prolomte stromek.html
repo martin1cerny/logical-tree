@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prolomte stromek</title>
+<meta name="claude:search" content="Interaktivní logická hádanka: vánoční stromek se skrytým pravidlem, kdy svítí. Hráč přepíná vypínače tma, advent, víkend a po 23 hodině, zapisuje si vyzkoušené kombinace a skládá z bloků A, NEBO, NE hypotézu, kterou aplikace ověří. Připomíná černou skříňku nebo pravdivostní tabulku ve hře, s noční scénou a blikajícími světýlky.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap">
+<style>
+/* VOICE: hravá vánoční hádanka pro třídu, ale přesná jako logika.
+   IDEA: černá skříňka – stromek se skrytým vypínačovým pravidlem.
+   PICTURE: noční scéna se stromkem, oknem (tma/den), věncem, kalendářem a hodinami.
+   COLOUR and TYPE: hluboká noční modř, jehličnatá zeleň, teplé zlato světýlek, červený akcent; Nunito.
+   LAYOUT: scéna vlevo, vypínače vpravo; pod tím zápisník a stavebnice hypotézy. */
+:root{color-scheme:dark;--bg:#0f1c33;--panel:#17284a;--line:#2c416b;--ink:#f3eee2;--soft:#b9c4da;--gold:#ffc94a;--red:#e5533d;--green:#2f7d4f;--ok:#6fd08c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Nunito',Verdana,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.08;margin:0;text-wrap:balance}
+button{font:inherit;cursor:pointer;border-radius:12px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*:not(.bulb):not(#star),*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:20px}
+header h1{font-size:clamp(32px,5vw,48px);font-weight:800}
+header p{margin:6px 0 0;color:var(--soft);max-width:62ch}
+.levels{display:flex;flex-wrap:wrap;gap:8px}
+header .load{margin-top:10px;max-width:380px}
+header .loaderr{margin:6px 0 0;font-size:14px;font-weight:600;color:#ff9a88}
+header .lvlcap{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--soft)}
+.levels button{background:var(--panel);color:var(--ink);border:2px solid var(--line);padding:6px 16px;font-weight:800}
+.levels button[aria-pressed=true]{background:var(--gold);color:#1b1404;border-color:var(--gold)}
+</style>
+<div class="wrap">
+<header>
+<div>
+<h1>Prolomte stromek</h1>
+<p>Stromek před školou svítí podle tajného pravidla. Přepínejte vypínače, sledujte stromek a zjistěte, kdy přesně se rozsvítí.</p>
+</div>
+<div><p class="lvlcap" id="lvlCap">Vyberte zadání (úroveň 0–5)</p><div class="levels" id="levels" role="group" aria-labelledby="lvlCap"></div><div class="load"><input id="codeIn" placeholder="Kód výzvy od souseda" aria-label="Kód výzvy"><button class="small" id="loadCode">Načíst výzvu</button></div><p class="loaderr" id="loadErr" aria-live="polite" hidden></p></div>
+</header>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.scene{background:#08111f;border-radius:20px;overflow:hidden;position:relative;min-height:380px}
+.scene svg{display:block;width:100%;height:100%}
+.sky{transition:fill .5s}
+.bulb{transition:fill .3s}
+.lit .bulb{fill:var(--gold);filter:url(#glow);animation:tw 1.4s ease-in-out infinite}
+.lit .bulb:nth-child(2n){animation-duration:1.9s;animation-delay:-.6s}
+.lit .bulb:nth-child(3n){fill:#ff7b5c;animation-duration:1.2s;animation-delay:-.3s}
+.lit .bulb:nth-child(4n){fill:#8fd3ff;animation-duration:2.2s;animation-delay:-1.1s}
+.lit .bulb:nth-child(5n){animation-duration:1.6s;animation-delay:-.9s}
+.lit #star{filter:url(#glow);animation:sp 2.4s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes sp{0%,100%{opacity:1}50%{opacity:.7}}
+.panel{background:var(--panel);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.lvl-name{font-size:14px;color:var(--soft);margin:0}
+.lvl-title{font-size:24px;font-weight:800;margin:2px 0 0}
+.hint{color:var(--gold);font-size:15px;margin:6px 0 0}
+.switches{display:grid;gap:10px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0f1c33;border:2px solid var(--line);color:var(--ink);padding:10px 14px;text-align:left}
+.sw .lab{font-weight:800}
+.sw .st{font-size:15px;color:var(--soft)}
+.knob{width:58px;height:32px;border-radius:16px;background:#3a4a6a;position:relative;flex:none;transition:background .2s}
+.knob::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#e8e3d6;transition:left .2s}
+.sw[aria-pressed=true] .knob{background:var(--ok)}
+.sw[aria-pressed=true] .knob::after{left:30px}
+.status{border-radius:14px;padding:14px 16px;font-size:22px;font-weight:800;text-align:center;background:#0f1c33;border:2px solid var(--line)}
+.status.on{background:var(--gold);color:#1b1404;border-color:var(--gold)}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}.scene{min-height:0;aspect-ratio:600/440}}
+</style>
+<div class="top">
+<div class="scene" id="scene">
+<svg viewBox="0 0 600 440" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Stromek před školou" id="svg">
+<defs>
+<filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<linearGradient id="tr" x1="0" x2="1"><stop offset="0" stop-color="#1f5c38"/><stop offset=".55" stop-color="#2f7d4f"/><stop offset="1" stop-color="#1a4a2e"/></linearGradient>
+</defs>
+<rect class="sky" id="sky" width="600" height="440" fill="#0b1630"/>
+<g id="stars" fill="#f3eee2"><circle cx="60" cy="50" r="1.6"/><circle cx="140" cy="90" r="1.2"/><circle cx="250" cy="40" r="1.8"/><circle cx="420" cy="70" r="1.3"/><circle cx="520" cy="35" r="1.6"/><circle cx="560" cy="120" r="1.1"/><circle cx="330" cy="110" r="1.2"/></g>
+<circle id="sun" cx="520" cy="80" r="34" fill="#ffd866" opacity="0"/>
+<rect y="360" width="600" height="80" fill="#e9eef6"/>
+<ellipse cx="300" cy="362" rx="300" ry="14" fill="#dfe6f1"/>
+<rect x="282" y="318" width="36" height="50" fill="#5b3a24"/>
+<polygon points="300,60 380,180 345,180 420,270 360,270 450,335 150,335 240,270 180,270 255,180 220,180" fill="url(#tr)"/>
+<polygon points="300,38 307,55 325,56 311,67 316,85 300,75 284,85 289,67 275,56 293,55" fill="#ffc94a" id="star"/>
+<g id="lights">
+<circle class="bulb" cx="300" cy="100" r="7" fill="#45506a"/><circle class="bulb" cx="270" cy="150" r="7" fill="#45506a"/><circle class="bulb" cx="330" cy="160" r="7" fill="#45506a"/>
+<circle class="bulb" cx="240" cy="215" r="7" fill="#45506a"/><circle class="bulb" cx="300" cy="205" r="7" fill="#45506a"/><circle class="bulb" cx="360" cy="222" r="7" fill="#45506a"/>
+<circle class="bulb" cx="205" cy="290" r="7" fill="#45506a"/><circle class="bulb" cx="262" cy="282" r="7" fill="#45506a"/><circle class="bulb" cx="320" cy="292" r="7" fill="#45506a"/><circle class="bulb" cx="385" cy="284" r="7" fill="#45506a"/>
+<circle class="bulb" cx="190" cy="322" r="7" fill="#45506a"/><circle class="bulb" cx="250" cy="318" r="7" fill="#45506a"/><circle class="bulb" cx="350" cy="320" r="7" fill="#45506a"/><circle class="bulb" cx="410" cy="318" r="7" fill="#45506a"/>
+</g>
+<g id="wreath" opacity=".15"><circle cx="85" cy="318" r="30" fill="none" stroke="#2f7d4f" stroke-width="14"/>
+<rect x="66" y="270" width="8" height="26" fill="#e5533d"/><rect x="80" y="266" width="8" height="30" fill="#e5533d"/><rect x="94" y="270" width="8" height="26" fill="#e5533d"/><rect x="108" y="274" width="8" height="22" fill="#e5533d"/>
+<g id="flames" fill="#ffc94a"><ellipse cx="70" cy="264" rx="3" ry="6"/><ellipse cx="84" cy="260" rx="3" ry="6"/><ellipse cx="98" cy="264" rx="3" ry="6"/><ellipse cx="112" cy="268" rx="3" ry="6"/></g>
+<text x="85" y="380" text-anchor="middle" font-size="15" fill="#5b6b88" font-family="Nunito" id="wreathT">advent</text></g>
+<g transform="translate(470,250)"><rect width="90" height="80" rx="8" fill="#f3eee2"/><rect width="90" height="22" rx="8" fill="#e5533d"/><rect y="14" width="90" height="8" fill="#e5533d"/>
+<text x="45" y="16" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="Nunito">PROSINEC</text>
+<text x="45" y="64" text-anchor="middle" font-size="30" font-weight="800" fill="#1d2b45" font-family="Nunito" id="dayT">St</text></g>
+<g transform="translate(40,60)"><circle r="34" cx="34" cy="34" fill="#f3eee2"/><circle r="34" cx="34" cy="34" fill="none" stroke="#1d2b45" stroke-width="3"/>
+<line id="hh" x1="34" y1="34" x2="34" y2="16" stroke="#1d2b45" stroke-width="4" stroke-linecap="round"/><line id="mh" x1="34" y1="34" x2="34" y2="8" stroke="#e5533d" stroke-width="3" stroke-linecap="round"/>
+<text x="34" y="88" text-anchor="middle" font-size="15" fill="#b9c4da" font-family="Nunito" id="clockT">18:00</text></g>
+</svg>
+</div>
+<div class="panel">
+<div><p class="lvl-name" id="lvlName"></p><p class="lvl-title" id="lvlTitle"></p><p class="hint" id="lvlHint"></p></div>
+<div class="switches" id="switches"></div>
+<div class="status" id="status" aria-live="polite"></div>
+</div>
+</div>
+
+<style>
+.bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;margin-top:24px}
+.card{background:var(--panel);border-radius:20px;padding:22px}
+.card h2{font-size:24px;font-weight:800}
+.card .sub{color:var(--soft);font-size:15px;margin:4px 0 14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.small{background:transparent;color:var(--ink);border:2px solid var(--line);padding:4px 14px;font-weight:600;font-size:15px}
+.prog{font-weight:800;color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{padding:7px 8px;text-align:center;border-bottom:1px solid var(--line)}
+th{color:var(--soft);font-weight:600}
+td.y{color:var(--gold);font-weight:800}
+td.n{color:var(--soft)}
+.empty{color:var(--soft);font-size:15px;padding:14px 0}
+.expr{min-height:64px;background:#0f1c33;border:2px dashed var(--line);border-radius:14px;padding:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+.expr .ph{color:var(--soft);font-size:15px}
+.expr{cursor:text}
+.expr:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.expr .chip{cursor:pointer}
+.caret{width:3px;align-self:stretch;min-height:30px;margin:0 -1px;background:var(--gold);border-radius:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.chip{border-radius:10px;padding:5px 11px;font-weight:800;font-size:16px}
+.c-var{background:#2f7d4f;color:#fff}.c-op{background:var(--gold);color:#1b1404}.c-par{background:#3a4a6a;color:#fff}
+.blocks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.blocks button{border:0;padding:6px 14px;font-weight:800}
+.blocks .v{background:#2f7d4f;color:#fff}.blocks .o{background:var(--gold);color:#1b1404}.blocks .p{background:#3a4a6a;color:#fff}.blocks .x{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.main{background:var(--red);color:#fff;border:0;padding:8px 20px;font-weight:800}
+.msg{margin-top:14px;border-radius:12px;padding:12px 14px;font-weight:600;display:none}
+.msg.ok{display:block;background:#1d4a31;border:2px solid var(--ok)}
+.msg.bad{display:block;background:#4a1f1a;border:2px solid var(--red)}
+.msg.info{display:block;background:#0f1c33;border:2px solid var(--line)}
+.code{font-size:22px;font-weight:800;letter-spacing:.06em;color:var(--gold)}
+.load{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.load input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:#0f1c33;color:var(--ink);padding:6px 12px;flex:1 1 160px;text-transform:uppercase}
+@media(max-width:860px){.bottom{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="bottom">
+<section class="card">
+<h2>Zápisník pokusů</h2>
+<p class="sub">Každá situace, kterou vyzkoušíte, se sem zapíše sama.</p>
+<div class="bar"><span class="prog" id="prog"></span><button class="small" id="sortBtn">Seřadit jako dvojková čísla</button><button class="small" id="clearLog">Vymazat</button></div>
+<div id="logBox"></div>
+</section>
+<section class="card">
+<h2>Vaše hypotéza</h2>
+<p class="sub">Poskládejte z bloků pravidlo, kdy stromek svítí. Pořadí: nejdřív NE, pak A, nakonec NEBO. Závorky to změní. Kliknutím mezi bloky přesunete kurzor a můžete opravit i prostředek.</p>
+<div class="expr" id="expr" tabindex="0" aria-label="Hypotéza – kliknutím nebo šipkami přesunete kurzor"></div>
+<div class="blocks" id="blocks"></div>
+<div class="actions">
+<button class="main" id="check">Ověřit hypotézu</button>
+<button class="small" id="makeCode">Vytvořit výzvu pro souseda</button>
+<button class="small" id="reveal" hidden>Ukázat řešení</button>
+</div>
+<div class="msg" id="msg" aria-live="polite"></div>
+</section>
+</div>
+
+<style>
+.diag{margin-top:24px}
+.diag .head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:6px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{background:transparent;color:var(--ink);border:2px solid var(--line);padding:4px 14px;font-weight:800;font-size:15px}
+.tabs button[aria-pressed=true]{background:var(--gold);color:#1b1404;border-color:var(--gold)}
+.locked{background:#0f1c33;border:2px dashed var(--line);border-radius:14px;padding:28px 20px;text-align:center;color:var(--soft)}
+.locked b{color:var(--ink)}
+.dwrap{background:#f7f5ef;border-radius:14px;padding:12px;overflow-x:auto}
+.dwrap svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.dnote{color:var(--soft);font-size:15px;margin:10px 0 0}
+@media(max-width:600px){.dwrap svg{max-width:none}}
+</style>
+<section class="card diag">
+<div class="head">
+<div><h2>Logický diagram</h2><p class="sub" style="margin-bottom:0">Pravidlo stromku jako vývojový diagram. Zlatá cesta ukazuje, kudy diagram prochází pro současné nastavení vypínačů.</p></div>
+<div class="tabs" id="tabs" hidden><button data-m="A" aria-pressed="true">Varianta A: postupné otázky</button><button data-m="B" aria-pressed="false">Varianta B: složená podmínka</button></div>
+</div>
+<div id="diagBox"></div>
+</section>
+</div>
+
+<script>
+{
+const VARS={t:'tma',a:'advent',v:'víkend',p:'po 23 h'};
+const OPS={'&':'A','|':'NEBO','!':'NE','(':'(',')':')'};
+const LEVELS=[
+ {name:'Úroveň 0',title:'Ukázka: jen tma',vars:['t'],rule:'t',hint:'Jeden vypínač, dvě situace. Ukázka, jak aplikace funguje.'},
+ {name:'Úroveň 1',title:'Rozehřátí',vars:['t','a','v'],rule:'t&v',hint:''},
+ {name:'Úroveň 2',title:'Svítí i ve dne?',vars:['t','a','v'],rule:'t|a',hint:''},
+ {name:'Úroveň 3',title:'Hlavní úloha',vars:['t','a','v'],rule:'t&(a|v)',hint:''},
+ {name:'Úroveň 4',title:'Noční klid',vars:['t','a','v','p'],rule:'t&(a|v)&!p',hint:'Přibyl čtvrtý vypínač. Kolik je teď kombinací?'},
+ {name:'Úroveň 5',title:'Záludná',vars:['t','a','v'],rule:'a|v',hint:'Pozor: ne každý vypínač musí něco dělat.'}
+];
+let lvl=0,custom=null,state={t:1,a:0,v:0,p:0},log=[],sorted=false,expr=[],pos=0,cracked=null,mode='A';
+const $=id=>document.getElementById(id);
+
+function cur(){return custom||LEVELS[lvl]}
+function parse(toks){
+ let i=0;
+ const peek=()=>toks[i];
+ function or(){let l=and();while(peek()==='|'){i++;l={op:'|',l,r:and()}}return l}
+ function and(){let l=not();while(peek()==='&'){i++;l={op:'&',l,r:not()}}return l}
+ function not(){if(peek()==='!'){i++;return{op:'!',e:not()}}return atom()}
+ function atom(){const t=toks[i++];
+  if(t==='('){const e=or();if(toks[i++]!==')')throw 'Chybí uzavírací závorka.';return e}
+  if(t in VARS)return{v:t};
+  throw t===undefined?'Pravidlo končí příliš brzy – chybí vypínač.':'Na tomto místě nemůže být „'+(OPS[t]||t)+'“.';}
+ if(!toks.length)throw 'Hypotéza je prázdná.';
+ const e=or();if(i<toks.length)throw 'Za koncem pravidla něco přebývá („'+(OPS[toks[i]]||VARS[toks[i]])+'“). Chybí spojka?';
+ return e;
+}
+function ev(e,s){if(e.v)return !!s[e.v];if(e.op==='!')return !ev(e.e,s);if(e.op==='&')return ev(e.l,s)&&ev(e.r,s);return ev(e.l,s)||ev(e.r,s)}
+const ruleTree=()=>parse(cur().rule.split(''));
+const lit=()=>ev(ruleTree(),state);
+function show(toks){return toks.map(t=>VARS[t]||OPS[t]).join(' ').replace(/\( /g,'(').replace(/ \)/g,')')}
+function combos(vars){const out=[];for(let n=0;n<(1<<vars.length);n++){const s={t:0,a:0,v:0,p:0};vars.forEach((k,j)=>s[k]=(n>>(vars.length-1-j))&1);out.push(s)}return out}
+
+function renderLevels(){
+ $('levels').innerHTML=LEVELS.map((L,i)=>`<button data-i="${i}" title="${L.name}: ${L.title}" aria-label="${L.name}: ${L.title}" aria-pressed="${!custom&&i===lvl}">${i}</button>`).join('')+(custom?'<button aria-pressed="true" disabled>Výzva</button>':'');
+}
+function renderSwitches(){
+ const c=cur();
+ $('lvlName').textContent=custom?'Výzva od souseda':c.name;
+ $('lvlTitle').textContent=custom?'Prolomte pravidlo spolužáka':c.title;
+ $('lvlHint').textContent=c.hint||'';
+ $('switches').innerHTML=c.vars.map(k=>`<button class="sw" data-k="${k}" aria-pressed="${!!state[k]}"><span><span class="lab">${VARS[k]}</span><br><span class="st">${state[k]?'ano (1)':'ne (0)'}</span></span><span class="knob"></span></button>`).join('');
+}
+function renderScene(){
+ const on=lit(),c=cur();
+ $('svg').classList.toggle('lit',on);
+ $('sky').setAttribute('fill',state.t?'#0b1630':'#8cc4ec');
+ $('stars').style.opacity=state.t?1:0;$('sun').style.opacity=state.t?0:1;
+ $('wreath').style.opacity=state.a?1:.15;$('flames').style.opacity=state.a?1:0;
+ $('dayT').textContent=state.v?'So':'St';
+ const late=c.vars.includes('p')&&state.p;
+ $('clockT').textContent=late?'23:30':(state.t?'18:00':'12:00');
+ const h=late?23.5:(state.t?18:12),ha=(h%12)/12*360,ma=late?180:0;
+ $('hh').setAttribute('transform',`rotate(${ha} 34 34)`);$('mh').setAttribute('transform',`rotate(${ma} 34 34)`);
+ const st=$('status');st.className='status'+(on?' on':'');st.textContent=on?'Stromek svítí ✦':'Stromek nesvítí';
+ renderDiag();
+}
+function record(){
+ const c=cur(),key=c.vars.map(k=>state[k]).join('');
+ if(!log.some(r=>r.key===key))log.push({key,on:lit()});
+ renderLog();
+}
+function renderLog(){
+ const c=cur(),total=1<<c.vars.length;
+ $('prog').textContent=`Vyzkoušeno ${log.length} z ${total} kombinací`;
+ if(!log.length){$('logBox').innerHTML='<p class="empty">Zatím nic. Přepněte nějaký vypínač.</p>';return}
+ const rows=sorted?[...log].sort((x,y)=>parseInt(x.key,2)-parseInt(y.key,2)):log;
+ $('logBox').innerHTML=`<table><thead><tr>${c.vars.map(k=>`<th>${VARS[k]}</th>`).join('')}<th>svítí?</th></tr></thead><tbody>${rows.map(r=>`<tr>${r.key.split('').map(b=>`<td>${b}</td>`).join('')}<td class="${r.on?'y':'n'}">${r.on?'1 ano':'0 ne'}</td></tr>`).join('')}</tbody></table>`;
+ $('sortBtn').textContent=sorted?'Seřadit podle pořadí pokusů':'Seřadit jako dvojková čísla';
+}
+function renderExpr(){
+ pos=Math.max(0,Math.min(pos,expr.length));
+ const caret='<span class="caret" aria-hidden="true"></span>';
+ if(!expr.length){$('expr').innerHTML=caret+'<span class="ph">Klikejte na bloky níže…</span>';return}
+ let h='';
+ expr.forEach((t,i)=>{if(i===pos)h+=caret;h+=`<span class="chip ${t in VARS?'c-var':(t==='('||t===')')?'c-par':'c-op'}" data-i="${i}">${VARS[t]||OPS[t]}</span>`});
+ if(pos===expr.length)h+=caret;
+ $('expr').innerHTML=h;
+}
+function renderBlocks(){
+ const c=cur();
+ $('blocks').innerHTML=c.vars.map(k=>`<button class="v" data-t="${k}">${VARS[k]}</button>`).join('')+
+ ['&','|','!'].map(o=>`<button class="o" data-t="${o}">${OPS[o]}</button>`).join('')+
+ `<button class="p" data-t="(">(</button><button class="p" data-t=")">)</button><button class="x" data-t="back" aria-label="Smazat poslední blok">⌫</button><button class="x" data-t="clear">Smazat vše</button>`;
+}
+
+const Q={t:'Je tma?',a:'Je advent?',v:'Je víkend?',p:'Je po 23 h?'};
+const esc=x=>String(x).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[m]);
+function dtree(e,vars,i,asg){
+ if(i===vars.length)return{leaf:ev(e,asg)};
+ const k=vars[i],lo=dtree(e,vars,i+1,{...asg,[k]:0}),hi=dtree(e,vars,i+1,{...asg,[k]:1});
+ if(JSON.stringify(lo)===JSON.stringify(hi))return lo;
+ return{k,yes:hi,no:lo};
+}
+function renderDiag(){
+ const box=$('diagBox');
+ if(!cracked){$('tabs').hidden=true;box.innerHTML='<div class="locked"><b>Diagram se odemkne, až pravidlo prolomíte.</b><br>Zkuste ho mezitím nakreslit sami v diagrams.net a pak porovnejte.</div>';return}
+ $('tabs').hidden=false;
+ $('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+ const ink='#1d2b45',gold='#e0a100',grey='#9aa3b5',W=180,H=120;
+ let out=[],col=0,root;
+ if(mode==='A'){
+  root=dtree(ruleTree(),cur().vars,0,{t:0,a:0,v:0,p:0});
+  (function lay(n,d){if(n.leaf!==undefined){n.x=col++*W+W/2;n.y=d}else{lay(n.yes,d+1);lay(n.no,d+1);n.x=(n.yes.x+n.no.x)/2;n.y=d}})(root,1);
+ }else{
+  const txt=show(cracked)+'?';
+  root={k:'B',txt,yes:{leaf:true},no:{leaf:false}};
+  root.yes.x=W/2;root.no.x=W*1.5;root.x=W;root.y=1;root.yes.y=root.no.y=2;col=2;
+ }
+ const bw=n=>n.k==='B'?Math.max(200,n.txt.length*8.5+70):160;
+ const width=Math.max(col*W,root.k==='B'?bw(root)+40:0),height=(function d(n){return n.leaf!==undefined?n.y:Math.max(d(n.yes),d(n.no))})(root)*H+30;
+ const off=(width-col*W)/2,X=n=>n.x+off,Y=n=>n.y*H-20;
+ const onPath=new Set();let p=root;onPath.add(p);
+ while(p.leaf===undefined){p=(p.k==='B'?lit():state[p.k])?p.yes:p.no;onPath.add(p)}
+ const sx=X(root);
+ out.push(`<rect x="${sx-60}" y="8" width="120" height="36" rx="18" fill="#d9ead3" stroke="${gold}" stroke-width="3"/><text x="${sx}" y="31" text-anchor="middle" font-size="15" font-weight="800" fill="${ink}">Začátek</text>`);
+ out.push(`<line x1="${sx}" y1="44" x2="${sx}" y2="${Y(root)-35}" stroke="${gold}" stroke-width="4"/>`);
+ (function draw(n){
+  const x=X(n),y=Y(n);
+  if(n.leaf!==undefined){
+   const on=onPath.has(n);
+   out.push(`<rect x="${x-62}" y="${y-22}" width="124" height="44" fill="${n.leaf?'#ffe39a':'#dde3ee'}" stroke="${on?gold:grey}" stroke-width="${on?4:2}"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="800" fill="${ink}">${n.leaf?'Rozsviť':'Zhasni'}</text>`);
+   return;
+  }
+  const hw=bw(n)/2;
+  for(const [c,lab] of [[n.yes,'ano'],[n.no,'ne']]){
+   const on=onPath.has(n)&&onPath.has(c),cx=X(c),cy=Y(c)-(c.leaf!==undefined?22:35),my=y+50;
+   out.push(`<polyline points="${x},${y+35} ${x},${my} ${cx},${my} ${cx},${cy}" fill="none" stroke="${on?gold:grey}" stroke-width="${on?4:2}"/>`);
+   out.push(`<text x="${(x+cx)/2}" y="${my-6}" text-anchor="middle" font-size="14" font-weight="800" fill="${on?'#9a6b00':'#6b7488'}">${lab}</text>`);
+  }
+  const on=onPath.has(n);
+  out.push(`<polygon points="${x},${y-35} ${x+hw},${y} ${x},${y+35} ${x-hw},${y}" fill="#f5d3cc" stroke="${on?gold:'#b23a2a'}" stroke-width="${on?4:2}"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="800" fill="${ink}">${esc(n.k==='B'?n.txt:Q[n.k])}</text>`);
+  draw(n.yes);draw(n.no);
+ })(root);
+ const skipped=cur().vars.filter(k=>mode==='A'&&!JSON.stringify(root).includes(`"k":"${k}"`));
+ box.innerHTML=`<div class="dwrap"><svg viewBox="0 0 ${width} ${height}" width="${width}" role="img" aria-label="Logický diagram pravidla" font-family="Nunito, Verdana, sans-serif">${out.join('')}</svg></div>`+
+  `<p class="dnote">${mode==='A'?'Každý kosočtverec se ptá jen na jeden vypínač. Na otázky, na kterých už nezáleží, se diagram vůbec neptá.'+(skipped.length?` Všimněte si: vypínač <b>${skipped.map(k=>VARS[k]).join(', ')}</b> v diagramu vůbec není, protože na něm nezáleží.`:''):'Celé pravidlo je v jediném kosočtverci – je to vaše hypotéza. Rozhoduje stejně jako varianta A.'} Přepínejte vypínače a sledujte, jak se zlatá cesta mění.</p>`;
+}
+function msg(cls,html){const m=$('msg');m.className='msg '+cls;m.innerHTML=html}
+function all(){renderLevels();renderSwitches();renderScene();renderLog();renderExpr();renderBlocks()}
+function setLevel(i){lvl=i;custom=null;reset()}
+function reset(){state={t:1,a:0,v:0,p:0};log=[];sorted=false;expr=[];pos=0;cracked=null;$('msg').className='msg';all();record()}
+
+$('levels').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)setLevel(+b.dataset.i)});
+$('switches').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;const k=b.dataset.k;state[k]=state[k]?0:1;renderSwitches();renderScene();record();
+ const nb=$('switches').querySelector(`[data-k="${k}"]`);if(nb)nb.focus()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b){mode=b.dataset.m;renderDiag()}});
+$('sortBtn').addEventListener('click',()=>{sorted=!sorted;renderLog()});
+$('clearLog').addEventListener('click',()=>{log=[];renderLog()});
+$('blocks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;
+ if(t==='back'){if(pos>0){expr.splice(pos-1,1);pos--}}else if(t==='clear'){expr=[];pos=0}else{expr.splice(pos,0,t);pos++}renderExpr()});
+$('expr').addEventListener('click',e=>{const c=e.target.closest('.chip');
+ if(c){const r=c.getBoundingClientRect(),i=+c.dataset.i;pos=e.clientX<r.left+r.width/2?i:i+1}else pos=expr.length;
+ renderExpr();$('expr').focus()});
+$('expr').addEventListener('keydown',e=>{const k=e.key;
+ if(k==='ArrowLeft')pos--;else if(k==='ArrowRight')pos++;else if(k==='Home')pos=0;else if(k==='End')pos=expr.length;
+ else if(k==='Backspace'){if(pos>0){expr.splice(pos-1,1);pos--}}else if(k==='Delete'){expr.splice(pos,1)}else return;
+ e.preventDefault();renderExpr()});
+$('check').addEventListener('click',()=>{
+ let h;try{h=parse(expr)}catch(err){msg('bad','Hypotézu nejde přečíst: '+err);return}
+ const c=cur(),r=ruleTree();
+ for(const s of combos(c.vars)){const a=ev(h,s),b=ev(r,s);
+  if(a!==b){msg('bad',`Ještě ne. Liší se to v situaci: ${c.vars.map(k=>VARS[k]+' = '+s[k]).join(', ')}. Vaše pravidlo říká „${a?'svítí':'nesvítí'}“, stromek ${b?'svítí':'nesvítí'}. Vyzkoušejte si to vypínači.`);return}}
+ cracked=[...expr];renderDiag();
+ const same=show(expr)===show(c.rule.split(''));
+ msg('ok',`Prolomeno! Pravidlo <b>${show(expr)}</b> se chová stejně jako stromek ve všech ${1<<c.vars.length} situacích.`+(same||custom?'':` Tajné pravidlo bylo zapsané jinak: <b>${show(c.rule.split(''))}</b>. Obě pravidla jsou rovnocenná (ekvivalentní).`)+'<br><button class="small" id="copyExpr" type="button" style="margin-top:10px">Zkopírovat výraz</button>');
+});
+$('msg').addEventListener('click',async e=>{
+ const b=e.target.closest('#copyExpr');if(!b||!cracked)return;
+ const t=show(cracked);
+ try{await navigator.clipboard.writeText(t);b.textContent='Zkopírováno ✓';return}catch(_){}
+ const i=document.createElement('input');i.value=t;i.readOnly=true;i.setAttribute('aria-label','Výraz ke zkopírování');
+ i.style.cssText='font:inherit;font-size:16px;margin-top:10px;width:100%;min-height:44px;border-radius:12px;border:2px solid var(--ok);background:#0f1c33;color:var(--ink);padding:6px 12px';
+ b.replaceWith(i);i.focus();i.select();
+ let ok=false;try{ok=document.execCommand('copy')}catch(_){}
+ const n=document.createElement('p');n.style.cssText='margin:6px 0 0;font-size:15px';n.textContent=ok?'Zkopírováno ✓':'Výraz je označený – zkopírujte ho klávesami Ctrl+C.';i.after(n);
+});
+$('reveal').addEventListener('click',()=>msg('info',`Tajné pravidlo: <b>${show(cur().rule.split(''))}</b>`));
+const ENC={t:'K',a:'R',v:'Z',p:'M','&':'B','|':'Q','!':'X','(':'D',')':'F'},DEC=Object.fromEntries(Object.entries(ENC).map(([k,v])=>[v,k]));
+$('makeCode').addEventListener('click',()=>{
+ try{parse(expr)}catch(err){msg('bad','Nejdřív poskládejte platné pravidlo: '+err);return}
+ const code='XM-'+expr.map(t=>ENC[t]).reverse().join('');
+ msg('info',`Kód vaší výzvy: <span class="code">${code}</span><br>Napište ho sousedovi. Ten ho vloží do pole „Kód výzvy od souseda“.`);
+});
+$('loadCode').addEventListener('click',()=>{
+ const raw=$('codeIn').value.trim().toUpperCase().replace(/^XM-/,'');
+ const toks=raw.split('').reverse().map(ch=>DEC[ch]);
+ const err=$('loadErr');
+ try{if(!raw||toks.includes(undefined))throw 0;parse(toks)}catch(e){err.textContent='Tenhle kód nefunguje. Zkontrolujte, že je opsaný přesně.';err.hidden=false;return}
+ err.hidden=true;
+ const used=['t','a','v','p'].filter(k=>toks.includes(k));
+ custom={vars:used.includes('p')?['t','a','v','p']:['t','a','v'],rule:toks.join(''),hint:'Stromek teď svítí podle pravidla od spolužáka.'};
+ $('codeIn').value='';reset();
+});
+reset();
+}
+</script>
+</body>
+</html>
