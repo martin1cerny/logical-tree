@@ -40,7 +40,7 @@ header .lvlcap{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--soft)}
 <h1>Prolomte stromek</h1>
 <p>Stromek před školou svítí podle tajného pravidla. Přepínejte vypínače, sledujte stromek a zjistěte, kdy přesně se rozsvítí.</p>
 </div>
-<div><p class="lvlcap" id="lvlCap">Vyberte zadání (úroveň 0–5)</p><div class="levels" id="levels" role="group" aria-labelledby="lvlCap"></div><div class="load"><input id="codeIn" placeholder="Kód výzvy od souseda" aria-label="Kód výzvy"><button class="small" id="loadCode">Načíst výzvu</button></div><p class="loaderr" id="loadErr" aria-live="polite" hidden></p></div>
+<div><p class="lvlcap" id="lvlCap">Vyberte zadání (úroveň 0–6)</p><div class="levels" id="levels" role="group" aria-labelledby="lvlCap"></div><div class="load"><input id="codeIn" placeholder="Kód výzvy od souseda" aria-label="Kód výzvy"><button class="small" id="loadCode">Načíst výzvu</button></div><p class="loaderr" id="loadErr" aria-live="polite" hidden></p></div>
 </header>
 
 <style>
@@ -203,7 +203,8 @@ const LEVELS=[
  {name:'Úroveň 2',title:'Svítí i ve dne?',vars:['t','a','v'],rule:'t|a',hint:''},
  {name:'Úroveň 3',title:'Hlavní úloha',vars:['t','a','v'],rule:'t&(a|v)',hint:''},
  {name:'Úroveň 4',title:'Noční klid',vars:['t','a','v','p'],rule:'t&(a|v)&!p',hint:'Přibyl čtvrtý vypínač. Kolik je teď kombinací?'},
- {name:'Úroveň 5',title:'Záludná',vars:['t','a','v'],rule:'a|v',hint:'Pozor: ne každý vypínač musí něco dělat.'}
+ {name:'Úroveň 5',title:'Záludná',vars:['t','a','v'],rule:'a|v',hint:'Pozor: ne každý vypínač musí něco dělat.'},
+ {name:'Úroveň 6',title:'Soutěž: nejkratší pravidlo',vars:['t','a','v'],rule:'(t&v)|(!t&v)|(t&a&!v)',hint:'Pravidlo znáte: (tma A víkend) NEBO (NE tma A víkend) NEBO (tma A advent A NE víkend). Najděte co nejkratší rovnocenné pravidlo.'}
 ];
 let lvl=0,custom=null,state={t:1,a:0,v:0,p:0},log=[],sorted=false,expr=[],pos=0,cracked=null,mode='A';
 const $=id=>document.getElementById(id);
